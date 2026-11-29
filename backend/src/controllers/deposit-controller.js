@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs';
 import * as v from '../utils/validation.js';
 import { dateRange, todayJakarta } from '../utils/dates.js';
 import { customerHistoryColumns, saveDeposit, transactionDetail } from '../services/deposit-service.js';
@@ -51,6 +50,7 @@ export function depositController(db) {
           WHERE ${filter.where} ORDER BY r.tanggal_setoran DESC,r.setoran_id DESC,d.jenis_sampah_id`, filter.params)).rows;
         return { history, details };
       }, { readOnly: true, repeatableRead: true });
+      const { default: ExcelJS } = await import('exceljs');
       const book = new ExcelJS.Workbook();
       book.creator = 'Bank Sampah Digital';
       const history = book.addWorksheet('Riwayat');

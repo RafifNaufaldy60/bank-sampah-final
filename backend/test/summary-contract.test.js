@@ -19,11 +19,11 @@ test('Ringkasan HTTP authorization and response contract', async t => {
     async transaction(work, options) {
       privateReads++;
       transactionOptions = options;
-      return await work({ async query(sql, parameters) {
-        if (sql.includes('v_ringkasan_pengelola')) return { rows: [metric] };
-        if (sql.includes('v_riwayat_setoran')) { assert.match(sql, /LIMIT 5/); return { rows: [] }; }
-        assert.deepEqual(parameters, [metric.hari_ini]);
-        return { rows: [] };
+      return await work({ async query(sql) {
+        assert.match(sql, /v_ringkasan_pengelola/);
+        assert.match(sql, /v_riwayat_setoran ORDER BY tanggal_setoran DESC,setoran_id DESC LIMIT 5/);
+        assert.match(sql, /j.tanggal=CURRENT_DATE/);
+        return [{ rows: [metric] }, { rows: [] }, { rows: [] }];
       } });
     },
   };
