@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, normalizeError } from '../services/api'
+import { readCatalog, normalizeError } from '../services/api'
 
 import heroIllustration from '../assets/icons/Ilustrasi=Bahan terpilah.svg'
 import botolPet from '../assets/icons/Material=Botol Plastik PET.svg'
@@ -12,6 +12,10 @@ import kaca from '../assets/icons/Material=Botol Kaca.svg'
 import jelantah from '../assets/icons/Material=Minyak Jelantah.svg'
 
 import '../styles/info-harga.css'
+
+const formatRupiah = new Intl.NumberFormat('id-ID', {
+  style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
+}).format
 
 const categories = ['Semua', 'Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya']
 
@@ -54,8 +58,8 @@ function InfoHargaPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    api.get('/jenis-sampah', { signal: controller.signal })
-      .then(({ data }) => {
+    readCatalog(controller.signal)
+      .then((data) => {
         if (!controller.signal.aborted) setPrices(data.data)
       })
       .catch(cause => {
@@ -71,13 +75,6 @@ function InfoHargaPage() {
 
     return matchesSearch && matchesCategory
   })
-
-  const formatRupiah = (price) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    }).format(price)
 
   return (
     <main className="info-price-page">

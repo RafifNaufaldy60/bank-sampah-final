@@ -6,6 +6,7 @@ import App from '../App'
 import { createAppRoutes } from '../router'
 import { createAppStore } from '../app/store'
 import { api, session } from '../services/api'
+import { publicRead } from '../services/publicReads'
 import { manager } from './summaryFixture'
 import { scheduleBase, parseSchedule } from '../router/schedules'
 const services = [{ kode: 'penimbangan', nama: 'Penimbangan' }, { kode: 'penjemputan', nama: 'Penjemputan' }, { kode: 'setoran_umum', nama: 'Setoran umum' }]
@@ -54,6 +55,9 @@ describe('Kelola Jadwal', () => {
     const { request, router } = mount({ path: `${scheduleBase}/tambah`, handler: async config => config.method === 'post' ? await pending.promise : undefined }); await ready()
     expect(screen.getByLabelText('Jenis layanan')).toHaveValue('')
     expect(within(screen.getByLabelText('Jenis layanan')).getAllByRole('option')).toHaveLength(4)
+    const weekly = vi.fn().mockResolvedValueOnce(['sebelum']).mockResolvedValueOnce(['sesudah'])
+    const readWeek = () => publicRead('schedules', ['2026-11-23', '2026-11-29'], new AbortController().signal, weekly)
+    expect(await readWeek()).toEqual(['sebelum'])
     fill(); const save = screen.getByRole('button', { name: 'Simpan jadwal' })
     fireEvent.click(save); fireEvent.click(save)
     await waitFor(() => expect(request.mock.calls.filter(([c]) => c.method === 'post')).toHaveLength(1))
@@ -63,6 +67,8 @@ describe('Kelola Jadwal', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(scheduleBase))
     expect(screen.getByText('Jadwal berhasil disimpan.')).toBeInTheDocument()
     expect(router.state.location.search).toContain('dari=2026-11-27')
+    expect(await readWeek()).toEqual(['sesudah'])
+    expect(request.mock.calls.filter(([config]) => config.url === '/layanan')).toHaveLength(1)
   })
   it('loads direct edit by bigint ID and patches the selected schedule only', async () => {
     const { request } = mount({ path: `${scheduleBase}/${row.id}/edit` }); await ready()

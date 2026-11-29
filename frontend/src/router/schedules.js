@@ -1,5 +1,6 @@
 import { redirect } from 'react-router-dom'
 import { api, session, normalizeError } from '../services/api'
+import { publicRead, invalidatePublicReads } from '../services/publicReads'
 import { sessionInvalidated } from '../features/auth/authSlice'
 export const scheduleBase = '/pengelola/kelola-jadwal'
 export const validScheduleId = id => typeof id === 'string' && /^[1-9]\d*$/.test(id) && BigInt(id) <= 9223372036854775807n
@@ -30,10 +31,20 @@ export function createScheduleRoutes(store, sessions) {
     request.signal.addEventListener('abort', abort, { once: true }); if (request.signal.aborted) abort()
     const unsubscribe = store.subscribe(() => { if (stale()) abort() })
     const call = async (method, url, data) => {
-      const result = await api.request({ method, url, data, signal: controller.signal })
+      const send = async signal => {
+        const response = await api.request({ method, url, data, signal })
+        if (url === '/layanan' && !response.data.data?.length) {
+          throw new Response('Data jenis layanan belum tersedia. Hubungi pengelola data layanan atau coba lagi.', { status: 503 })
+        }
+        return response.data
+      }
+      const result = method === 'get' && url === '/layanan'
+        ? await publicRead('services', url, controller.signal, send)
+        : await send(controller.signal)
+      if (method !== 'get') invalidatePublicReads('schedules')
       if (stale()) throw redirect('/login')
       request.signal.throwIfAborted()
-      return result.data
+      return result
     }
     try { return await work(call) }
     catch (error) {
@@ -51,7 +62,6 @@ export function createScheduleRoutes(store, sessions) {
       const query = scheduleQuery(new URL(request.url).search)
       if (params.id && !validScheduleId(params.id)) throw new Response('ID jadwal tidak valid.', { status: 400 })
       const [master, list, detail] = await Promise.all([call('get', '/layanan'), call('get', `/jadwal?${query}`), params.id ? call('get', `/jadwal/${params.id}`) : null])
-      if (!master.data?.length) throw new Response('Data jenis layanan belum tersedia. Hubungi pengelola data layanan atau coba lagi.', { status: 503 })
       const lastPage = Math.max(1, list.meta.total_pages)
       if (list.meta.page > lastPage) {
         query.set('page', String(lastPage))

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { publicRead, invalidatePublicReads } from './publicReads'
 
 const key = 'bank-sampah.session'
 // No previous frontend session mechanism exists. Persist only the opaque token and expiry per tab.
@@ -6,8 +7,8 @@ export const session = {
   read() {
     try { return JSON.parse(sessionStorage.getItem(key)) } catch { return null }
   },
-  write(value) { sessionStorage.setItem(key, JSON.stringify(value)) },
-  clear() { sessionStorage.removeItem(key) },
+  write(value) { invalidatePublicReads(); sessionStorage.setItem(key, JSON.stringify(value)) },
+  clear() { invalidatePublicReads(); sessionStorage.removeItem(key) },
 }
 export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api', timeout: 15000 })
 api.interceptors.request.use(config => {
@@ -17,6 +18,14 @@ api.interceptors.request.use(config => {
     if (token) config.headers.Authorization = `Bearer ${token}`
   }
   return config
+})
+
+api.interceptors.response.use(response => {
+  if (response.config.method === 'post' && response.config.url === '/harga-sampah') {
+    invalidatePublicReads('catalog')
+    invalidatePublicReads('price')
+  }
+  return response
 })
 
 export function normalizeError(error) {
@@ -40,4 +49,9 @@ export function normalizeError(error) {
     normalized.deadline = Date.now() + normalized.retry_after_seconds * 1000
   }
   return normalized
+}
+
+export function readCatalog(signal) {
+  return publicRead('catalog', '/jenis-sampah', signal, async shared =>
+    (await api.get('/jenis-sampah', { signal: shared })).data)
 }

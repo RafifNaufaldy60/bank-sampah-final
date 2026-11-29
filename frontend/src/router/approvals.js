@@ -85,28 +85,33 @@ export function createApprovalRoutes(store, sessions) {
       const url = new URL(request.url)
       const pageInput = url.searchParams.get('page') || '1'
       const page = /^[1-9]\d{0,5}$/.test(pageInput) ? Number(pageInput) : 1
-      let list = await call('get', `/pengajuan-pengelola?status=all&page=${page}&limit=20`)
-      // Use backend metadata when a page is no longer available.
-      const lastPage = Math.max(1, list.meta.total_pages)
-      if (list.meta.page > lastPage) list = await call('get', `/pengajuan-pengelola?status=all&page=${lastPage}&limit=20`)
       const requestedId = url.searchParams.get('selected')
-      const selected = list.data.find(account => account.id === requestedId) || null
-      let detail = null, detailError = null, verification = null
-      if (validId(requestedId)) {
+      async function readDetail() {
+        if (!validId(requestedId)) return {}
         try {
           const result = await call('get', `/pengajuan-pengelola/${requestedId}`)
           if (result.data.id !== requestedId) throw new Error('Identitas respons tidak sesuai.')
-          unverified.delete(requestedId)
-          verification = { id: requestedId, status: result.data.status_akun }
-          if (selected) detail = result.data
+          return { detail: result.data, verification: { id: requestedId, status: result.data.status_akun } }
         } catch (error) {
           if (error instanceof Response || request.signal.aborted) throw error
-          const normalized = normalizeError(error)
-          if (normalized.status === 404) { unverified.delete(requestedId); verification = { id: requestedId, status: 'missing' } }
-          detailError = normalized.status === 404 ? 'Pengajuan tidak ditemukan. Muat ulang daftar untuk memperbaruinya.' : 'Detail belum dapat dimuat. Silakan coba lagi.'
+          if (normalizeError(error).status === 404) {
+            return { verification: { id: requestedId, status: 'missing' }, detailError: 'Pengajuan tidak ditemukan. Muat ulang daftar untuk memperbaruinya.' }
+          }
+          return { detailError: 'Detail belum dapat dimuat. Silakan coba lagi.' }
         }
       }
-      return { ...list, selected, detail, detailError, verification }
+      const [first, result] = await Promise.all([
+        call('get', `/pengajuan-pengelola?status=all&page=${page}&limit=20`),
+        readDetail(),
+      ])
+      const lastPage = Math.max(1, first.meta.total_pages)
+      const list = first.meta.page > lastPage
+        ? await call('get', `/pengajuan-pengelola?status=all&page=${lastPage}&limit=20`)
+        : first
+      const selected = list.data.find(account => account.id === requestedId) || null
+      if (result.verification) unverified.delete(requestedId)
+      return { ...list, selected, detail: selected ? result.detail ?? null : null,
+        detailError: result.detailError ?? null, verification: result.verification ?? null }
     }, true)
   }
 

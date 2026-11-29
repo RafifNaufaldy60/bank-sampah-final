@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
 import auth from '../features/auth/authSlice'
+import { invalidatePublicReads } from '../services/publicReads'
 
 // createAsyncThunk puts its input in meta.arg. Strip credentials before any action reaches reducers/tooling.
 export const redactCredentials = () => next => action => {
@@ -8,9 +9,22 @@ export const redactCredentials = () => next => action => {
   }
   return next(action)
 }
+// A profile refresh can change permissions without issuing a different token.
+const resetReadsOnAccessChange = store => next => action => {
+  const before = store.getState().auth
+  const result = next(action)
+  const after = store.getState().auth
+  if (after.generation !== before.generation || after.chairAccessDenied !== before.chairAccessDenied ||
+      (after.user !== before.user && ['id', 'peran', 'aktif', 'status_akun', 'is_ketua']
+        .some(field => after.user?.[field] !== before.user?.[field]))) {
+    invalidatePublicReads()
+  }
+  return result
+}
+
 export const createAppStore = () => configureStore({
   reducer: { auth },
-  middleware: getDefaultMiddleware => getDefaultMiddleware().prepend(redactCredentials),
+  middleware: getDefaultMiddleware => getDefaultMiddleware().prepend(redactCredentials).concat(resetReadsOnAccessChange),
   // Credentials must never appear in Redux DevTools (including thunk arguments).
   devTools: false,
 })
