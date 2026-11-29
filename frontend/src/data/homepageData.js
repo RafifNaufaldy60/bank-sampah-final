@@ -32,8 +32,8 @@ export const heroContent = {
   highlightedTitle: 'masa depan terjaga.',
   description: 'Ketahui nilai sampahmu, cek jadwal layanan, dan pantau setiap setoran secara transparan dalam satu tempat.',
   actions: [
-    { label: 'Lihat harga sampah', href: '#info-harga', variant: 'primary', showArrow: true },
-    { label: 'Cek jadwal layanan', href: '#cara-kerja', variant: 'outline' },
+    { label: 'Lihat harga sampah', href: '#info-harga', accountHref: '/info-harga', variant: 'primary', showArrow: true },
+    { label: 'Cek jadwal layanan', href: '#cara-kerja', accountHref: '/jadwal-layanan', variant: 'outline' },
   ],
   benefits: ['Harga diperbarui', 'Riwayat transparan', 'Jadwal teratur'],
   impact: { label: 'DAMPAK BERSAMA', value: '2.480 kg terselamatkan' },
@@ -59,21 +59,21 @@ export const featureCards = [
     title: 'Kenali jenis & harganya',
     description: 'Cari sampah yang diterima, harga per kilogram, dan cara menyiapkannya.',
     icon: iconHarga,
-    href: '#info-harga',
+    href: '#info-harga', accountHref: '/info-harga',
   },
   {
     number: '02',
     title: 'Sesuaikan jadwalmu',
     description: 'Lihat waktu penyetoran, penimbangan, dan ketersediaan layanan.',
     icon: iconJadwal,
-    href: '#cara-kerja',
+    href: '#cara-kerja', accountHref: '/jadwal-layanan',
   },
   {
     number: '03',
     title: 'Pantau hasil setoran',
     description: 'Saldo dan rincian transaksi tersimpan rapi dan mudah ditelusuri.',
     icon: iconSetoran,
-    href: '/login',
+    href: '/login', accountHref: '/akun/saldo-riwayat',
   },
 ]
 

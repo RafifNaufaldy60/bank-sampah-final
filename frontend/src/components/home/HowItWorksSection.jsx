@@ -1,7 +1,7 @@
 import LinkButton from '../common/LinkButton'
 import StepCard from './StepCard'
 
-function HowItWorksSection({ content, steps }) {
+function HowItWorksSection({ content, steps, guideHref = '#panduan' }) {
   return (
     <section className="how-section" id="cara-kerja">
       <div className="container how-grid">
@@ -9,7 +9,7 @@ function HowItWorksSection({ content, steps }) {
           <span className="eyebrow eyebrow--light">{content.eyebrow}</span>
           <h2>{content.titleLine1}<br />{content.titleLine2}</h2>
           <p>{content.description}</p>
-          <LinkButton href="#panduan" variant="neutral">{content.buttonLabel}</LinkButton>
+          <LinkButton href={guideHref} variant="neutral">{content.buttonLabel}</LinkButton>
         </div>
 
         <div className="steps-grid" id="panduan">
