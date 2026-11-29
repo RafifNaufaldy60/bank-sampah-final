@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { api, normalizeError, session } from '../../services/api'
+import { api, readCatalog, normalizeError, session } from '../../services/api'
 import { sessionInvalidated } from '../../features/auth/authSlice'
+import { publicRead } from '../../services/publicReads'
 import { rupiah } from '../../components/pengelola/format'
 import '../../styles/catatan-setoran.css'
 
@@ -76,7 +77,7 @@ export default function CatatanSetoranPage() {
       const params = { page: String(page), limit: '20' }
       if (term.trim()) params.search = term.trim()
       const response = await api.get('/nasabah', { params, signal: controller.signal })
-      if (!mounted.current) return
+      if (!mounted.current || controller.signal.aborted) return
       const rows = Array.isArray(response?.data?.data) ? response.data.data : []
       setCustomers(previous => append ? [...previous, ...rows] : rows)
       setCustomerMeta(response?.data?.meta || { page: 1, total_pages: 0 })
@@ -107,9 +108,9 @@ export default function CatatanSetoranPage() {
     typesRequest.current = controller
     setTypesLoading(true); setTypesError('')
     try {
-      const response = await api.get('/jenis-sampah', { signal: controller.signal })
-      if (!mounted.current) return
-      setTypes(Array.isArray(response?.data?.data) ? response.data.data : [])
+      const body = await readCatalog(controller.signal)
+      if (!mounted.current || controller.signal.aborted) return
+      setTypes(Array.isArray(body?.data) ? body.data : [])
     } catch (error) {
       if (!mounted.current) return
       if (controller.signal.aborted) return
@@ -117,8 +118,10 @@ export default function CatatanSetoranPage() {
       handleSessionError(error)
       setTypesError(normalizeError(error).message)
     } finally {
-      if (typesRequest.current === controller) typesRequest.current = null
-      if (mounted.current) setTypesLoading(false)
+      if (typesRequest.current === controller) {
+        typesRequest.current = null
+        if (mounted.current) setTypesLoading(false)
+      }
     }
   }
 
@@ -138,6 +141,7 @@ export default function CatatanSetoranPage() {
     if (!open) return
     clearTimeout(debounce.current)
     debounce.current = setTimeout(() => loadCustomers(search, 1, false), 300)
+    return () => { clearTimeout(debounce.current); customerRequest.current?.abort() }
   }, [search, open])
 
   useEffect(() => {
@@ -157,9 +161,9 @@ export default function CatatanSetoranPage() {
     setPriceLoading(true); setPrice(null); setPriceError('')
     async function loadPrice() {
       try {
-        const response = await api.get(`/jenis-sampah/${typeId}/harga`, { params: { tanggal: date }, signal: controller.signal })
+        const item = await publicRead('price', [typeId, date], controller.signal, async signal =>
+          (await api.get(`/jenis-sampah/${typeId}/harga`, { params: { tanggal: date }, signal })).data.data)
         if (controller.signal.aborted) return
-        const item = response.data.data
         if (item.status_tarif === 'tersedia' && item.harga_per_kg) setPrice(item.harga_per_kg)
         else setPriceError('Harga untuk jenis dan tanggal ini belum ditetapkan.')
       } catch (error) {
@@ -172,6 +176,7 @@ export default function CatatanSetoranPage() {
       }
     }
     loadPrice()
+    return () => controller.abort()
   }, [typeId, date])
 
   function chooseCustomer(customer) {
@@ -182,6 +187,8 @@ export default function CatatanSetoranPage() {
   }
 
   function changeSearch(value) {
+    customerRequest.current?.abort()
+    setCustomers([]); setCustomerMeta({ page: 1, total_pages: 0 }); setActiveIndex(-1)
     setSearch(value)
     setOpen(true)
     if (selected) setSelected(null)

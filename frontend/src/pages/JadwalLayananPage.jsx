@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { publicRead } from '../services/publicReads'
 import { api, normalizeError } from '../services/api'
 
 import '../styles/jadwal-layanan.css'
@@ -20,19 +21,21 @@ function WeeklySchedule({ dari, sampai }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    async function load() {
+    async function load(signal) {
       const rows = []
       for (let page = 1; ; page++) {
         const { data } = await api.get('/jadwal', {
           params: { dari, sampai, page, limit: 100 },
-          signal: controller.signal,
+          signal,
         })
         rows.push(...data.data)
         if (page >= data.meta.total_pages) break
       }
-      if (!controller.signal.aborted) setItems(rows)
+      return rows
     }
-    load().catch(cause => {
+    publicRead('schedules', [dari, sampai], controller.signal, load).then(rows => {
+      if (!controller.signal.aborted) setItems(rows)
+    }).catch(cause => {
       if (!controller.signal.aborted) setError(normalizeError(cause).message)
     })
     return () => controller.abort()

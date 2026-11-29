@@ -8,8 +8,8 @@ import SessionGate from '../components/SessionGate'
 
 export default function RootLayout() {
   const dispatch = useDispatch()
-  const { user, notice } = useSelector(state => state.auth)
-  const userId = user?.id
+  const userId = useSelector(state => state.auth.user?.id)
+  const notice = useSelector(state => state.auth.notice)
   useEffect(() => {
     if (!userId) return
     const expiry = Date.parse(session.read()?.expires_at)

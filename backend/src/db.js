@@ -33,11 +33,13 @@ export function createDatabase({ url = config.databaseUrl, schema = 'public' } =
   async function transaction(work, { readOnly = false, repeatableRead = false } = {}) {
     const client = await pool.connect();
     try {
-      await client.query(`BEGIN${repeatableRead ? ' ISOLATION LEVEL REPEATABLE READ' : ''}${readOnly ? ' READ ONLY' : ''}`);
-      // SET LOCAL juga aman untuk Neon dengan transaction pooling.
-      await client.query(`SELECT set_config('search_path', $1, true),
-        set_config('TimeZone', 'Asia/Jakarta', true),
-        set_config('lock_timeout', '10s', true), set_config('statement_timeout', '60s', true)`, [`${schema}, pg_temp`]);
+      // The schema is allowlisted above. One simple-protocol message keeps SET LOCAL
+      // inside this transaction even when Neon assigns a pooled server connection.
+      await client.query(`BEGIN${repeatableRead ? ' ISOLATION LEVEL REPEATABLE READ' : ''}${readOnly ? ' READ ONLY' : ''};
+        SET LOCAL search_path TO "${schema}", pg_temp;
+        SET LOCAL TIME ZONE 'Asia/Jakarta';
+        SET LOCAL lock_timeout TO '10s';
+        SET LOCAL statement_timeout TO '60s'`);
       const result = await work(client);
       await client.query('COMMIT');
       return result;

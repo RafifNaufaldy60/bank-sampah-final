@@ -53,7 +53,7 @@ describe('shared pengelola dashboard', () => {
       expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
       expect(router.state.location.pathname).toBe(`/pengelola/${path}`)
     }
-    expect(get.mock.calls.map(call => call[0])).toEqual(['/auth/me', '/ringkasan', '/jenis-sampah', '/jenis-sampah'])
+    expect(get.mock.calls.map(call => call[0])).toEqual(['/auth/me', '/ringkasan', '/jenis-sampah'])
     fireEvent.click(screen.getByRole('link', { name: 'Ringkasan' }))
     await ready()
     expect(screen.getByRole('link', { name: 'Ringkasan' })).toHaveAttribute('aria-current', 'page')
@@ -134,7 +134,7 @@ describe('shared pengelola dashboard', () => {
     expect(await screen.findByRole('button', { name: 'Memperbarui…' })).toBeDisabled()
     await act(async () => refresh.resolve(response(summaryFixture)))
     expect(await screen.findByRole('button', { name: 'Perbarui Ringkasan' })).toBeEnabled()
-    expect(get).toHaveBeenCalledTimes(5)
+    expect(get.mock.calls.map(([url]) => url)).toEqual(['/auth/me', '/jenis-sampah', '/ringkasan', '/ringkasan'])
   })
   it('expired/revoked summary session clears Redux and redirects', async () => {
     const { store } = mount({ handler: async url => { if (url === '/auth/me') return response(manager); throw failure(401) } })
