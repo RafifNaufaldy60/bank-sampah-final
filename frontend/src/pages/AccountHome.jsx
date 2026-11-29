@@ -15,11 +15,17 @@ import {
   steps,
 } from '../data/homepageData'
 
+const accountHero = {
+  ...heroContent,
+  actions: heroContent.actions.map(action => ({ ...action, href: action.accountHref })),
+}
+const accountCards = featureCards.map(card => ({ ...card, to: card.accountHref }))
+
 export default function AccountHome() {
   return (
     <main>
       <HeroSection
-        content={heroContent}
+        content={accountHero}
         heroImage={heroImage}
         activeCustomerIcon={iconNasabah}
       />
@@ -28,11 +34,12 @@ export default function AccountHome() {
 
       <FeaturesSection
         heading={featuresHeading}
-        features={featureCards}
+        features={accountCards}
       />
 
       <HowItWorksSection
         content={howItWorksContent}
+        guideHref="/info-harga"
         steps={steps}
       />
     </main>
