@@ -1,8 +1,42 @@
+# Dependency
 node_modules/
+
+# Hasil build
 dist/
-.env
-.env.*
-!.env.example
+dist-ssr/
+
+
+# Log
+logs/
 *.log
+
+# Hasil pengujian
+coverage/
+playwright-report/
+test-results/
+
+# File sementara proyek
 .tmp-approval/
 .tmp-auth/
+
+# Cache
+.vite/
+*.tsbuildinfo
+
+# Sistem operasi dan editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Backup database lokal
+backup*.sql
+*backup*.sql
+*.dump
+*.backup
+
+# Opsional: hasil inspeksi akun lokal
+/backend/docs/account-inspection.json
+
+/CODEX-LANJUTAN.md
