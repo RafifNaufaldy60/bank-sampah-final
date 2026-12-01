@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { WithdrawalDialog, WithdrawalHistory } from '../components/Withdrawal'
 import { useSelector } from 'react-redux'
 import { Navigate, useLoaderData, useNavigation, useNavigate, useRevalidator } from 'react-router-dom'
 import { balancePath, periods } from '../router/balance'
@@ -37,6 +38,9 @@ function CustomerBalance({ data, user }) {
   const navigation = useNavigation()
   const navigate = useNavigate()
   const [selection, setSelection] = useState(null)
+  const [withdraw,setWithdraw]=useState(false),[version,setVersion]=useState(0)
+  const {revalidate}=useRevalidator()
+  const refresh=useCallback(()=>revalidate(),[revalidate])
   const pending = navigation.location?.pathname === balancePath
   const nextPeriod = pending ? new URLSearchParams(navigation.location.search).get('periode') : null
   const changingPeriod = pending && nextPeriod !== periode
@@ -55,7 +59,8 @@ function CustomerBalance({ data, user }) {
         <article className="balance-money"><div>Saldo tabungan sampah<h2>{rupiah(summary.saldo_rp)}</h2>
           <small><img src={check} alt="" /> Dimuat {new Date(data.loadedAt).toLocaleDateString('id-ID', {
             day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta',
-          })}</small></div><img src={wallet} alt="" /></article>
+          })}</small> <button className="withdraw-trigger" onClick={()=>setWithdraw(true)}>Tarik saldo →</button>
+          {Number(summary.dicadangkan_rp)>0 && <p>Saldo buku {rupiah(summary.saldo_buku_rp)} · Dicadangkan {rupiah(summary.dicadangkan_rp)}</p>}</div><img src={wallet} alt="" /></article>
         <article className="balance-weight"><span><img src={scale} alt="" /></span>
           <div>Total sampah disetor<h2>{decimalID(summary.total_kg)} <small>kg</small></h2><small>Sepanjang waktu</small></div>
         </article>
@@ -73,7 +78,7 @@ function CustomerBalance({ data, user }) {
               <th key={title} scope="col">{title || <span className="sr-only">Rincian</span>}</th>)}</tr></thead>
               <tbody>{list.data.map(row => <tr key={row.setoran_id} onClick={e => select(row, e.currentTarget.querySelector('button'))}>
                 <td><strong>{depositDate(row.tanggal_setoran)}</strong><small>{row.kode_setoran}</small></td>
-                <td>{row.jenis_sampah}</td><td>{weight(row.berat_kg)}</td><td>{rupiah(row.nilai_setoran_rp)}</td>
+                <td>{row.jenis_sampah}</td><td>{weight(row.berat_kg)}</td><td>{rupiah(row.nilai_setoran_rp)}{row.metode_penerimaan && <small>{row.metode_penerimaan==='tunai'?'Tunai':'Saldo digital'}</small>}</td>
                 <td><span className="balance-status">{row.status === 'Terverifikasi' && <img src={verified} alt="" />}{row.status}</span></td>
                 <td><button className="balance-detail" aria-label={'Rincian ' + row.kode_setoran}
                   onClick={e => { e.stopPropagation(); select(row, e.currentTarget) }}><img src={arrow} alt="" /></button></td>
@@ -88,6 +93,8 @@ function CustomerBalance({ data, user }) {
           </nav>}
         </>}
       </section>
+      {summary?.saldo_buku_rp!==undefined && <WithdrawalHistory version={version} onChange={refresh}/>}
+      {withdraw && <WithdrawalDialog user={user} balance={summary.saldo_rp} close={()=>setWithdraw(false)} saved={()=>{setWithdraw(false);setVersion(v=>v+1);refresh()}}/>}
       {selection && <DepositReceipt key={selection.row.setoran_id} {...selection} onClose={() => setSelection(null)} />}
     </div>
   </main>

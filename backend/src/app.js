@@ -24,7 +24,8 @@ export function createApp(db, settings = config) {
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
     exposedHeaders: ['Content-Disposition', 'X-Request-Id', 'Retry-After'],
   }));
-  app.use(express.json({ limit: '32kb' }));
+  const parseJson=express.json({limit:'32kb'});
+  app.use((req,res,next)=>/^\/api\/pengelola\/katalog(?:\/\d+)?\/?$/.test(req.path) ? next() : parseJson(req,res,next));
   app.use('/api', apiRoutes(db, settings));
   app.use((req, res, next) => next(new ApiError(404, 'ENDPOINT_TIDAK_DITEMUKAN', 'Endpoint tidak ditemukan.')));
   app.use(errorHandler);

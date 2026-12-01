@@ -70,6 +70,7 @@ export default function DepositReceipt({ row, trigger, onClose }) {
           <div><dt>Waktu pencatatan</dt><dd>{clockFormat.format(new Date(detail.dicatat_pada))} WIB</dd></div>
           <div><dt>Total berat</dt><dd>{weight(detail.berat_kg)}</dd></div>
           <div><dt>Status</dt><dd>{detail.status}</dd></div>
+          <div><dt>Hasil setoran</dt><dd>{detail.metode_penerimaan === 'tunai' ? 'Tunai' : 'Saldo digital'}</dd></div>
           <div><dt>Nasabah</dt><dd>{detail.nama_nasabah}</dd></div>
         </dl>
         <h3>Jenis sampah</h3>

@@ -5,7 +5,7 @@ import { digest } from '../utils/security.js';
 
 // Public receipt fields shared by the customer list and detail.
 export const customerHistoryColumns = `r.setoran_id,r.kode_setoran,r.tanggal_setoran,r.dicatat_pada,
-  r.nasabah_id,r.kode_nasabah,r.nama_nasabah,r.jenis_sampah,r.berat_kg,r.nilai_setoran_rp,r.status`;
+  r.nasabah_id,r.kode_nasabah,r.nama_nasabah,r.jenis_sampah,r.berat_kg,r.nilai_setoran_rp,r.status,r.metode_penerimaan`;
 
 export async function transactionDetail(client, id, ownerId = null) {
   const row = (await client.query(`SELECT ${ownerId === null ? 'r.*,s.pengajuan_penjemputan_id' : customerHistoryColumns} FROM v_riwayat_setoran r
@@ -19,6 +19,8 @@ export async function transactionDetail(client, id, ownerId = null) {
 
 function fingerprint(value) {
   return digest(JSON.stringify({
+    ...(value.harga_dikonfirmasi ? {harga_dikonfirmasi:value.harga_dikonfirmasi} : {}),
+    ...(value.metode_penerimaan === 'tunai' ? { metode_penerimaan: 'tunai' } : {}),
     pengelola_id: String(value.pengelola_id), nasabah_id: String(value.nasabah_id), tanggal_setoran: value.tanggal_setoran,
     pengajuan_penjemputan_id: value.pengajuan_penjemputan_id == null ? null : String(value.pengajuan_penjemputan_id),
     rincian: value.rincian.map(item => ({ jenis_sampah_id: String(item.jenis_sampah_id), berat_kg: v.weight(item.berat_kg) }))
@@ -26,9 +28,13 @@ function fingerprint(value) {
   }));
 }
 
-export async function saveDeposit(db, body, key, actor) {
-  v.fields(body, ['nasabah_id', 'tanggal_setoran', 'pengajuan_penjemputan_id', 'rincian']);
+export async function saveDeposit(db, body, key, actor, {legacy = false} = {}) {
+  v.fields(body, ['nasabah_id', 'tanggal_setoran', 'pengajuan_penjemputan_id', 'rincian','metode_penerimaan','tunai_dibayar']);
+  const oldRequest = legacy && body.metode_penerimaan === undefined;
+  const metode = v.choice(oldRequest ? 'tabungan' : body.metode_penerimaan, ['tunai','tabungan'], 'metode_penerimaan');
+  ensure(metode !== 'tunai' || body.tunai_dibayar === true, 400,'TUNAI_BELUM_DIBAYAR','Konfirmasikan pembayaran tunai.');
   const value = {
+    metode_penerimaan: metode,
     pengelola_id: actor.id,
     nasabah_id: v.id(body.nasabah_id, 'nasabah_id'),
     tanggal_setoran: v.date(body.tanggal_setoran, 'tanggal_setoran'),
@@ -38,12 +44,19 @@ export async function saveDeposit(db, body, key, actor) {
   ensure(Array.isArray(body.rincian) && body.rincian.length >= 1 && body.rincian.length <= 100,
     400, 'VALIDASI_GAGAL', 'rincian harus berisi 1–100 jenis sampah.');
   value.rincian = body.rincian.map(item => {
-    v.fields(item, ['jenis_sampah_id', 'berat_kg']);
+    v.fields(item, ['jenis_sampah_id', 'berat_kg','harga_dikonfirmasi']);
     return { jenis_sampah_id: v.id(item.jenis_sampah_id, 'jenis_sampah_id', 2147483647n), berat_kg: v.weight(item.berat_kg) };
   });
   ensure(new Set(value.rincian.map(item => item.jenis_sampah_id)).size === value.rincian.length,
     400, 'VALIDASI_GAGAL', 'Gabungkan berat untuk jenis sampah yang sama menjadi satu rincian.');
   const requestKey = v.uuid(key);
+  if (!oldRequest) {
+    value.harga_dikonfirmasi=body.rincian.map(item=>{
+      const price=String(item.harga_dikonfirmasi);
+      ensure(/^\d{1,10}$/.test(price),400,'VALIDASI_GAGAL','Harga yang dikonfirmasi diperlukan.');
+      return [String(item.jenis_sampah_id),price];
+    }).sort(([a],[b])=>Number(a)-Number(b));
+  }
   const payloadHash = fingerprint(value);
   return db.transaction(async client => {
     // Retry bersamaan menunggu lock yang sama hingga COMMIT/ROLLBACK.
@@ -66,7 +79,12 @@ export async function saveDeposit(db, body, key, actor) {
     const { rows } = await client.query('SELECT catat_setoran($1::bigint,$2::bigint,$3::date,$4::uuid,$5::jsonb) AS id',
       [actor.id, value.nasabah_id, value.tanggal_setoran, requestKey, JSON.stringify(value.rincian)]);
     const id = rows[0].id;
-    await client.query('UPDATE setoran SET payload_hash=$1,pengajuan_penjemputan_id=$2 WHERE id=$3', [payloadHash, value.pengajuan_penjemputan_id, id]);
+    await client.query('UPDATE setoran SET payload_hash=$1,pengajuan_penjemputan_id=$2,metode_penerimaan=$4 WHERE id=$3', [payloadHash, value.pengajuan_penjemputan_id, id, metode]);
+    const actual = await client.query('SELECT d.jenis_sampah_id,d.harga_per_kg,j.tampil FROM detail_setoran d JOIN jenis_sampah j ON j.id=d.jenis_sampah_id WHERE setoran_id=$1',[id]);
+    for (const item of body.rincian) {
+      const row = actual.rows.find(r => String(r.jenis_sampah_id) === String(item.jenis_sampah_id));
+      ensure(row?.tampil && (oldRequest || String(row.harga_per_kg) === String(item.harga_dikonfirmasi)),409,'HARGA_BERUBAH','Periksa harga terbaru dan konfirmasikan kembali setoran.');
+    }
     if (value.pengajuan_penjemputan_id) await client.query("UPDATE pengajuan_penjemputan SET status='selesai' WHERE id=$1", [value.pengajuan_penjemputan_id]);
     return { data: await transactionDetail(client, id), replayed: false };
   });

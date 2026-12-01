@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import { payoutConfig } from '../services/xendit.js';
+import { payoutController } from '../controllers/payout-controller.js';
 import { authenticate, role, chair, authRateLimit } from '../middleware/auth.js';
 import { approvalController } from '../controllers/approval-controller.js';
 import { ownershipScope } from '../middleware/ownership.js';
@@ -22,6 +24,13 @@ export function apiRoutes(db, config) {
   const loggedIn = authenticate(db);
   const manager = role('pengelola');
   const customer = role('nasabah');
+  const payout = payoutController(db,payoutConfig());
+  router.get('/penarikan/channel',loggedIn,customer,payout.channels);
+  router.get('/penarikan',loggedIn,customer,payout.list);
+  router.get('/penarikan/permintaan/:key',loggedIn,customer,payout.request);
+  router.get('/penarikan/:ref',loggedIn,customer,payout.detail);
+  router.post('/penarikan',loggedIn,customer,authRateLimit({max:5}),payout.create);
+  router.post('/webhooks/xendit/payout',payout.webhook);
   const authLimiter = authRateLimit();
   router.get('/health', async (req, res) => {
     try { await db.query('SELECT 1'); }
@@ -38,6 +47,10 @@ export function apiRoutes(db, config) {
   router.post('/pengajuan-pengelola/:id/setujui', loggedIn, chair, approval.approve);
   router.post('/pengajuan-pengelola/:id/tolak', loggedIn, chair, approval.reject);
   router.get('/jenis-sampah', catalog.list);
+  router.get('/pengelola/katalog', loggedIn, manager, catalog.manage);
+  router.post('/pengelola/katalog', loggedIn, manager, express.json({limit:'7mb'}),catalog.save);
+  router.patch('/pengelola/katalog/:id', loggedIn, manager, express.json({limit:'7mb'}),catalog.save);
+  router.get('/jenis-sampah/:id/foto',catalog.photo);
   router.get('/jenis-sampah/:id/harga', catalog.price);
   router.post('/harga-sampah', loggedIn, manager, catalog.addPrice);
   router.get('/layanan', catalog.services);
@@ -53,6 +66,7 @@ export function apiRoutes(db, config) {
   router.get('/setoran', loggedIn, ownershipScope, deposit.list);
   router.get('/setoran/:id', loggedIn, ownershipScope, deposit.detail);
   router.post('/setoran', loggedIn, manager, deposit.create);
+  router.post('/setoran/v2', loggedIn, manager, deposit.create);
   router.get('/pengajuan-penjemputan', loggedIn, ownershipScope, pickup.list);
   router.get('/pengajuan-penjemputan/:id', loggedIn, ownershipScope, pickup.detail);
   router.post('/pengajuan-penjemputan', loggedIn, customer, pickup.create);

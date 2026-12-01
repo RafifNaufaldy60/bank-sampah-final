@@ -8,6 +8,8 @@
 .balance-money,.balance-weight { display: flex; align-items: center; border-radius: 22px; min-width: 0; }
 .balance-money { padding: 26px 32px; justify-content: space-between; gap: 10px; min-height: 222px; color: #fcfcfa; background: linear-gradient(106deg,#173f35,#315f4d); box-shadow: 0 16px 35px #314f4624; font-size: 14px; }
 .balance-money > img { width: min(32%,197px); height: auto; }
+.withdraw-trigger {border:0;border-radius:22px;background:#f5f7f2;color:#354a40;font-weight:600;padding:8px 15px;cursor:pointer}
+.balance-history + .balance-history {margin-top:22px}
 .balance-money div,.balance-weight div { min-width: 0; }
 .balance-money h2,.balance-weight h2 { margin: 14px 0 24px; font: 700 clamp(28px,3.4vw,46px)/1.3 Poppins,sans-serif; overflow-wrap: anywhere; }
 .balance-money small { display: inline-flex; align-items: center; gap: 5px; border-radius: 24px; background: #ffffff1a; padding: 7px 12px; }

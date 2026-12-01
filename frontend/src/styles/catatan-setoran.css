@@ -1,4 +1,19 @@
 .catatan-setoran-page { min-width: 0; }
+.deposit-methods {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;margin-bottom:14px}
+.deposit-methods label {border:1px solid #bac7a7;border-radius:14px;padding:16px;cursor:pointer}
+.deposit-methods label:has(:checked) {background:#f5f7f2;border-color:#546a5d}
+.deposit-methods small {display:block;margin:8px 0;color:#546a5d}
+.deposit-methods input {float:right}
+.deposit-methods img {width:22px;height:22px;vertical-align:middle;margin-right:8px}
+@media(min-width:1051px) {
+.dashboard-main:has(.catatan-setoran-page) {height:100dvh;display:flex;flex-direction:column}
+.dashboard-main:has(.catatan-setoran-page) > :last-child {min-height:0;flex:1;display:flex;flex-direction:column}
+.catatan-setoran-page,.deposit-grid {min-height:0;flex:1}
+.catatan-setoran-page {display:flex;flex-direction:column}
+.deposit-grid {grid-template-rows:minmax(0,1fr)}
+.deposit-grid .deposit-form,.deposit-grid .deposit-summary {max-height:100%;min-height:0;overflow-y:auto}
+.deposit-grid .deposit-summary {position:static}
+}
 .deposit-success { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid #b9caaf; border-radius: 12px; background: #edf3e8; color: #315442; }
 .deposit-success strong { margin-right: 4px; }.deposit-success button { margin-left: auto; border: 0; background: transparent; font-size: 22px; color: inherit; }
 .deposit-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.75fr); gap: 24px; align-items: start; }

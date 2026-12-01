@@ -12,7 +12,7 @@ import PengelolaLayout from '../layouts/PengelolaLayout'
 import PlaceholderPage from '../pages/pengelola/PlaceholderPage'
 import RouteError from '../components/pengelola/RouteError'
 import { InitialFallback } from '../components/pengelola/SummarySkeleton'
-import { managerMenu } from '../components/pengelola/navigation'
+
 import { createSessionLoaders } from './session'
 import ChairGuard from '../components/pengelola/ChairGuard'
 import KelolaAkunPage from '../pages/pengelola/KelolaAkunPage'
@@ -50,15 +50,13 @@ export function createAppRoutes(store) {
         { path: 'ringkasan', loader: loaders.summary, lazy: lazyPage(() => import('../pages/pengelola/RingkasanPage')), errorElement: <RouteError /> },
         { path: 'riwayat-nasabah', loader: history.loader, lazy: lazyPage(() => import('../pages/pengelola/RiwayatNasabahPage')), errorElement: <RouteError /> },
         { path: 'catatan-setoran', loader: loaders.manager, lazy: lazyPage(() => import('../pages/pengelola/CatatanSetoranPage')), errorElement: <RouteError /> },
+        { path: 'kelola-info-harga', loader: loaders.manager, lazy: lazyPage(() => import('../pages/pengelola/KelolaHargaPage')) },
         ...['kelola-jadwal', 'kelola-jadwal/tambah', 'kelola-jadwal/:id/edit'].map((path, index) => ({
           path, loader: schedules.loader, action: schedules.action, element: <KelolaJadwalPage form={index > 0} />, errorElement: <RouteError />,
         })),
         { path: 'kelola-jadwal/pengajuan-penjemputan', loader: loaders.manager, element: <PlaceholderPage title="Pengajuan Penjemputan" />, errorElement: <RouteError /> },
         { path: 'persetujuan-akun', loader: approvals.loader, action: approvals.action, element: <ChairGuard><KelolaAkunPage /></ChairGuard>, errorElement: <RouteError /> },
-        ...managerMenu.filter(item => !['ringkasan', 'riwayat-nasabah', 'kelola-jadwal'].includes(item.path) && !item.chairOnly).map(item => ({
-          path: item.path, loader: loaders.manager,
-          element: <PlaceholderPage title={item.title || item.label} />, errorElement: <RouteError />,
-        })),
+
       ] },
       { path: '*', element: <main className="session-screen"><h1>Halaman tidak ditemukan</h1><Link to="/">Kembali ke Beranda</Link></main> },
     ],

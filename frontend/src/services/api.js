@@ -21,7 +21,7 @@ api.interceptors.request.use(config => {
 })
 
 api.interceptors.response.use(response => {
-  if (response.config.method === 'post' && response.config.url === '/harga-sampah') {
+  if (['post','patch'].includes(response.config.method) && (response.config.url === '/harga-sampah' || response.config.url.startsWith('/pengelola/katalog'))) {
     invalidatePublicReads('catalog')
     invalidatePublicReads('price')
   }

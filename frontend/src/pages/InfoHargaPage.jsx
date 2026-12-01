@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { readCatalog, normalizeError } from '../services/api'
+import { api, readCatalog, normalizeError } from '../services/api'
 
 import heroIllustration from '../assets/icons/Ilustrasi=Bahan terpilah.svg'
 import botolPet from '../assets/icons/Material=Botol Plastik PET.svg'
@@ -154,7 +154,7 @@ function InfoHargaPage() {
               filteredPrices.map((item) => (
                 <article className="info-price-card" key={item.id}>
                   <div className="info-price-card-image">
-                    <img src={materialImages.get(item.nama) ?? heroIllustration} alt="" />
+                    <img src={item.foto_revisi ? `${api.defaults.baseURL}/jenis-sampah/${item.id}/foto?v=${item.foto_revisi}` : materialImages.get(item.nama) ?? heroIllustration} alt="" />
                   </div>
 
                   <div className="info-price-card-info">

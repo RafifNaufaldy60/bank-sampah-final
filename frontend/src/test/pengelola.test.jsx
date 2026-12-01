@@ -25,7 +25,7 @@ function mount({ user = manager, path = '/pengelola/ringkasan', data = summaryFi
 const ready = () => screen.findByRole('heading', { name: 'Ringkasan Dashboard' })
 
 describe('shared pengelola dashboard', () => {
-  it.each([[true, 5], [false, 4], ['true', 4]])('backend is_ketua=%s gives %s menu entries and the same summary', async (is_ketua, count) => {
+  it.each([[true, 6], [false, 5], ['true', 5]])('backend is_ketua=%s gives %s menu entries and the same summary', async (is_ketua, count) => {
     const { get } = mount({ user: { ...manager, is_ketua } })
     await ready()
     expect(within(screen.getByRole('navigation', { name: 'Menu pengelola' })).getAllByRole('link')).toHaveLength(count)

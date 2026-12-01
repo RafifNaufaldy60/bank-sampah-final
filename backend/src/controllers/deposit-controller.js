@@ -18,7 +18,7 @@ function excelNumeric(value) {
 export function depositController(db) {
   return {
     create: async (req, res) => {
-      const { data, replayed } = await saveDeposit(db, req.body, req.get('Idempotency-Key'), req.user);
+      const { data, replayed } = await saveDeposit(db, req.body, req.get('Idempotency-Key'), req.user, {legacy:req.path === '/setoran'});
       res.status(replayed ? 200 : 201).json({ data, meta: { replayed } });
     },
     detail: async (req, res) => {
@@ -54,9 +54,9 @@ export function depositController(db) {
       const book = new ExcelJS.Workbook();
       book.creator = 'Bank Sampah Digital';
       const history = book.addWorksheet('Riwayat');
-      history.addRow(['Tanggal (WIB)', 'Kode transaksi', 'Kode nasabah', 'Nama nasabah', 'Jenis sampah', 'Berat (kg)', 'Nilai (Rp)', 'Status', 'Pengelola']);
+      history.addRow(['Tanggal (WIB)', 'Kode transaksi', 'Kode nasabah', 'Nama nasabah', 'Jenis sampah', 'Berat (kg)', 'Nilai (Rp)', 'Status', 'Pengelola','Hasil setoran']);
       for (const row of result.history) history.addRow([row.tanggal_setoran, row.kode_setoran, row.kode_nasabah, row.nama_nasabah,
-        row.jenis_sampah, excelNumeric(row.berat_kg), excelNumeric(row.nilai_setoran_rp), row.status, row.nama_pengelola]);
+        row.jenis_sampah, excelNumeric(row.berat_kg), excelNumeric(row.nilai_setoran_rp), row.status, row.nama_pengelola,row.metode_penerimaan]);
       const details = book.addWorksheet('Rincian');
       details.addRow(['Tanggal (WIB)', 'Kode transaksi', 'Kode nasabah', 'Nama nasabah', 'Jenis sampah', 'Berat (kg)', 'Harga per kg (Rp)', 'Subtotal (Rp)']);
       for (const row of result.details) details.addRow([row.tanggal_setoran, row.kode_setoran, row.kode_nasabah, row.nama_nasabah,
