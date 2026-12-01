@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import ExcelJS from 'exceljs';
 import { isolatedDatabase } from './helpers/isolated-db.js';
 import { createApp } from '../src/app.js';
+import { depositController } from '../src/controllers/deposit-controller.js';
 import { createManager } from '../src/services/account-service.js';
 import { bootstrapChairs } from '../src/services/chair-bootstrap.js';
 import { migrate } from '../src/migrate.js';
@@ -46,6 +47,17 @@ before(async () => {
     const managerId = legacy.rows.find(row => row.peran === 'pengelola').id;
     const customerId = legacy.rows.find(row => row.peran === 'nasabah').id;
     legacyId = (await database.query("SELECT catat_setoran($1,$2,'2020-01-01',$3,$4) AS id", [managerId, customerId, randomUUID(), JSON.stringify([{ jenis_sampah_id: 1, berat_kg: 1 }])])).rows[0].id;
+    const history = depositController(database);
+    const request = { nasabahScope: customerId, query: { dari: '2020-01-01', sampai: '2020-01-01', page: '1', limit: '5' } };
+    await history.list(request, { json: ({ data }) => {
+      assert.equal(data.length, 1);
+      assert.equal(data[0].setoran_id, legacyId);
+      assert.equal(data[0].metode_penerimaan, 'tabungan');
+    } });
+    await history.detail({ ...request, query: {}, params: { id: legacyId } }, { json: ({ data }) => {
+      assert.equal(data.metode_penerimaan, 'tabungan');
+      assert.equal(data.rincian.length, 1);
+    } });
     await database.query('UPDATE akun SET aktif=false'); // Hanya schema uji baru ini.
   } });
   db = fixture.db;

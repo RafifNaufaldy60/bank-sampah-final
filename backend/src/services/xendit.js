@@ -39,16 +39,8 @@ export function xenditProvider(config) {
   async function request(path,init) {
     const response=await fetch('https://api.xendit.co/v3/payouts'+path,{...init,redirect:'error',signal:AbortSignal.timeout(12000),
       headers:{Authorization:'Basic '+Buffer.from(config.secret+':').toString('base64'),'api-version':'2025-09-01','Content-Type':'application/json',...init.headers}});
-    if (!response.ok) {
-      const error = new Error('Xendit HTTP '+response.status);
-      if(init.method==='POST' && response.status===400) {
-        const body=await response.json().catch(()=>({}));
-        if(['API_VALIDATION_ERROR','INVALID_VALUE_ERROR'].includes(body.error_code))error.rejection=body.error_code;
-      }
-      throw error;
-    }
+    if (!response.ok) throw new Error('Xendit HTTP '+response.status);
     return response.json();
   }
-  return {create:(ref,body)=>request('',{method:'POST',headers:{'idempotency-key':ref},body:JSON.stringify(body)}),
-    get:id=>request('/'+encodeURIComponent(id),{method:'GET'})};
+  return {get:id=>request('/'+encodeURIComponent(id),{method:'GET'})};
 }

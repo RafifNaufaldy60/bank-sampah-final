@@ -8,8 +8,8 @@ import {digest} from '../src/utils/security.js';
 import {hashPassword} from '../src/utils/security.js';
 import {todayJakarta} from '../src/utils/dates.js';
 import {saveDeposit} from '../src/services/deposit-service.js';
-import {reserve,workOnce,recordStatus,validCallback} from '../src/services/payout-service.js';
-import {payoutConfig} from '../src/services/xendit.js';
+import {submitManual,manualManagement} from '../src/services/manual-withdrawal.js';
+import {seal,payoutConfig} from '../src/services/xendit.js';
 import {saveCatalogItem} from '../src/services/catalog-service.js';
 import {payoutController} from '../src/controllers/payout-controller.js';
 
@@ -18,7 +18,7 @@ test('Test Mode incomplete and production credentials remain disabled',()=>{
   assert.equal(payoutConfig({PAYOUT_ENABLED:'true',PAYOUT_MODE:'test',XENDIT_SECRET_KEY:'production'}),null);
 });
 
-test('PostgreSQL terisolasi: katalog, setoran, reservasi, worker dan callback simulasi',async()=>{
+test('PostgreSQL terisolasi: katalog, setoran, reservasi, verifikasi dan penyelesaian manual',async()=>{
   const {db,cleanup}=await isolatedDatabase();
   try {
     const password='Sandi-Uji-Terisolasi-123';
@@ -38,7 +38,7 @@ test('PostgreSQL terisolasi: katalog, setoran, reservasi, worker dan callback si
         assert.equal((await api('/pengelola/katalog')).status,manager?200:403);
         assert.equal((await api('/pengelola/katalog',{method:'POST',body:'{}'})).status,manager?400:403);
         assert.equal((await api('/penarikan/channel')).status,manager?403:200);
-        assert.equal((await api('/penarikan',{method:'POST',body:'{}'})).status,manager?403:503);
+        assert.equal((await api('/penarikan',{method:'POST',body:'{}'})).status,manager?403:400);
         if(!manager)assert.equal((await api('/penarikan/'+randomUUID())).status,404);
       }
     } finally {await new Promise(resolve=>server.close(resolve))}
@@ -61,47 +61,47 @@ test('PostgreSQL terisolasi: katalog, setoran, reservasi, worker dan callback si
     await assert.rejects(saveCatalogItem(db,item.id,{...catalog,revisi:item.revisi}),{code:'REVISI_BERUBAH'});
     await assert.rejects(saveDeposit(db,{...deposit,metode_penerimaan:'tabungan'},randomUUID(),managers[0]),{code:'HARGA_BERUBAH'});
     assert.equal((await balance()).saldo_rp,'10000');
-    const input={nominal:'8000',channel:'MOCK',nomor:'08123456789',nama:user.nama,password};
-    for(const nominal of ['0','-1','50','20000'])await assert.rejects(reserve(db,config,user,{...input,nominal},randomUUID()));
-    await assert.rejects(reserve(db,config,user,{...input,nomor:'invalid'},randomUUID()));
-    await assert.rejects(reserve(db,null,user,input,randomUUID()),{status:503});
-    const key=randomUUID(), requests=await Promise.allSettled([key,key,randomUUID()].map(k=>reserve(db,config,user,input,k)));
-    assert.equal((await db.query('SELECT count(*) FROM penarikan_saldo')).rows[0].count,'1');
+    const input={nominal:'8000',metode:'wallet',channel:'DANA',nomor:'08123456789',nama:user.nama,password};
+    const key=randomUUID();
+    const requests=await Promise.allSettled([key,key,randomUUID()].map(k=>submitManual(db,user,input,k)));
     assert.ok(requests.some(r=>r.status==='rejected' && r.reason.code==='SALDO_KURANG'));
-    const ref=requests.find(r=>r.status==='fulfilled').value.ref;
+    const {ref}=requests.find(r=>r.status==='fulfilled').value;
     assert.equal((await balance()).saldo_rp,'2000');
-    assert.equal((await balance()).saldo_buku_rp,'10000');
-    let accepted,posts=0;
-    const provider={create:async(reference,body)=>{
-      posts++;
-      accepted={payout_id:'po-'+randomUUID(),reference_id:reference,source_currency:'IDR',destination_currency:'IDR',
-        source_amount:8000,destination_amount:8000,recipient:body.recipient,business_id:config.business,status:'ACCEPTED'};
-      throw new Error('Simulated timeout after acceptance');
-    },get:async()=>({...accepted,status:'SUCCEEDED'})};
-    await db.query("UPDATE penarikan_saldo SET berikutnya=now()");
-    await assert.rejects(workOnce(db,config,provider));
-    await workOnce(db,config,provider);
-    assert.equal(posts,1);
-    assert.equal((await balance()).dicadangkan_rp,'8000');
-    assert.equal(validCallback(config,'invalid'),false);
-    assert.equal(validCallback(config,config.token),true);
-    const callback=payoutController(db,config,async()=>true).webhook;
-    const send=(status,event,changes={},token=config.token)=>callback({get:()=>token,body:{business_id:config.business,event,data:{...accepted,status,...changes}}},{sendStatus:()=>{}});
-    await assert.rejects(send('SUCCEEDED','v3_payout.succeeded',{},'wrong'),{status:403});
-    await assert.rejects(send('SUCCEEDED','v3_payout.succeeded',{source_amount:1}),{status:422});
-    await recordStatus(db,config,accepted,config.business);
-    await db.query('UPDATE penarikan_saldo SET berikutnya=now()');
-    await workOnce(db,config,provider);
-    await send('SUCCEEDED','v3_payout.succeeded');
+    const manage=manualManagement(db);
+    const action=(action,user=managers[0],target=ref)=>manage.action({params:{ref:target,action},user,body:{catatan:'Uji manual',dibayar:true}},{json(){}});
+    await action('setujui');
+    await action('proses');
+    await assert.rejects(action('selesai',managers[1]),{status:409});
+    await Promise.all([action('selesai'),action('selesai')]);
     assert.equal((await balance()).saldo_buku_rp,'2000');
-    await send('REVERSED','v3_payout.reversed');
-    await send('REVERSED','v3_payout.reversed');
+    assert.equal((await balance()).dicadangkan_rp,'0');
+    const cash=await submitManual(db,user,{...input,metode:'tunai',nominal:1000},randomUUID());
+    await action('tolak',managers[1],cash.ref);
+    assert.equal((await balance()).saldo_rp,'2000');
+    await db.query('DELETE FROM payout_rate WHERE nasabah_id=$1',[user.id]);
+    for(const metode of ['bank','tunai']){
+      const receipt=await submitManual(db,user,{...input,metode,channel:'Bank Uji',nominal:500},randomUUID());
+      await action('setujui',managers[1],receipt.ref);
+      await action(metode==='tunai'?'siap-diambil':'proses',managers[1],receipt.ref);
+      await action('selesai',managers[1],receipt.ref);
+    }
+    assert.equal((await balance()).saldo_rp,'1000');
+    const historical=randomUUID(), recipient={account_details:{account_number:'00000000'}};
+    // Synthesize a pre-cutover row inside the disposable fixture only.
+    await db.transaction(async c=>{
+      await c.query('ALTER TABLE penarikan_saldo DISABLE TRIGGER stop_dispatch');
+      await c.query(`INSERT INTO penarikan_saldo(ref,nasabah_id,kunci,business_id,payload_hash,nominal,channel,tujuan,akhir,tujuan_hash)
+        VALUES($1,$2,$3,$4,'fixture',100,'MOCK',$5,'0000','fixture')`,[historical,user.id,randomUUID(),config.business,seal(config.key,{recipient})]);
+      await c.query('ALTER TABLE penarikan_saldo ENABLE TRIGGER stop_dispatch');
+    });
+    const callback=payoutController(db,config,async()=>true).webhook;
+    const send=(status,event,reference_id=historical,token=config.token)=>callback({get:()=>token,body:{business_id:config.business,event,data:{reference_id,payout_id:'po-fixture',recipient,status,source_currency:'IDR',destination_currency:'IDR',source_amount:100,destination_amount:100}}},{sendStatus(){}});
+    await assert.rejects(send('SUCCEEDED','v3_payout.succeeded',historical,'invalid'),{status:403});
+    await assert.rejects(send('SUCCEEDED','v3_payout.succeeded',ref),{status:422});
     await send('SUCCEEDED','v3_payout.succeeded');
-    assert.equal((await balance()).saldo_rp,'10000');
-    assert.equal((await db.query('SELECT count(*) FROM mutasi_penarikan WHERE ref=$1',[ref])).rows[0].count,'2');
-    const another=await reserve(db,config,user,input,randomUUID());
-    await recordStatus(db,config,{...accepted,reference_id:another.ref,payout_id:'po-'+randomUUID(),status:'FAILED',failure_code:'INSUFFICIENT_BALANCE'},config.business);
-    assert.equal((await db.query('SELECT failure_code FROM penarikan_saldo WHERE ref=$1',[another.ref])).rows[0].failure_code,'INSUFFICIENT_BALANCE');
-    assert.equal((await balance()).saldo_rp,'10000');
+    await send('SUCCEEDED','v3_payout.succeeded');
+    assert.equal((await balance()).saldo_rp,'900');
+    await send('REVERSED','v3_payout.reversed');
+    assert.equal((await balance()).saldo_rp,'1000');
   }finally{await cleanup()}
 });

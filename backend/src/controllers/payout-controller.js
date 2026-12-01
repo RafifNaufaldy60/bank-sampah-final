@@ -1,17 +1,15 @@
+import { submitManual } from '../services/manual-withdrawal.js';
 import {ensure} from '../utils/errors.js';
 import * as v from '../utils/validation.js';
-import {checkTestDatabase,publicColumns,recordStatus,reserve,validCallback} from '../services/payout-service.js';
+import {checkTestDatabase,publicColumns,recordStatus,validCallback} from '../services/payout-service.js';
 
 const events={'v3_payout.succeeded':'SUCCEEDED','v3_payout.failed':'FAILED','v3_payout.rejected':'REJECTED',
   'v3_payout.pending_compliance':'PENDING_COMPLIANCE_ASSESSMENT','v3_payout.reversed':'REVERSED'};
 
 export function payoutController(db,config,verifyDatabase=checkTestDatabase) {
   return {
-    channels:async(req,res)=>res.json({data:await checkTestDatabase(db,config) ? config.channels : [],mode:'test',biaya_rp:0}),
-    create:async(req,res)=>{
-      ensure(await checkTestDatabase(db,config),503,'PAYOUT_NONAKTIF','Penarikan uji belum tersedia.');
-      res.status(202).json({data:await reserve(db,config,req.user,req.body,req.get('Idempotency-Key'))});
-    },
+    channels:(req,res)=>res.json({data:['bank','wallet','tunai'],mode:'manual'}),
+    create:async(req,res)=>res.status(201).json({data:await submitManual(db,req.user,req.body,req.get('Idempotency-Key'))}),
     list:async(req,res)=>{
       v.fields(req.query,['page','limit']);
       const {limit,offset}=v.pagination(req.query);

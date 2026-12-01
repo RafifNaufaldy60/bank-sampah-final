@@ -1,3 +1,4 @@
+import { manualManagement } from '../services/manual-withdrawal.js';
 import express, { Router } from 'express';
 import { payoutConfig } from '../services/xendit.js';
 import { payoutController } from '../controllers/payout-controller.js';
@@ -24,6 +25,10 @@ export function apiRoutes(db, config) {
   const loggedIn = authenticate(db);
   const manager = role('pengelola');
   const customer = role('nasabah');
+  const verification=manualManagement(db);
+  router.get('/pengelola/penarikan',loggedIn,manager,verification.list);
+  router.get('/pengelola/penarikan/:ref',loggedIn,manager,verification.detail);
+  router.patch('/pengelola/penarikan/:ref/:action',loggedIn,manager,verification.action);
   const payout = payoutController(db,payoutConfig());
   router.get('/penarikan/channel',loggedIn,customer,payout.channels);
   router.get('/penarikan',loggedIn,customer,payout.list);

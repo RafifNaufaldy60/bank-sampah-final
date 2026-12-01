@@ -4,8 +4,11 @@ import { todayJakarta } from '../utils/dates.js';
 import { digest } from '../utils/security.js';
 
 // Public receipt fields shared by the customer list and detail.
+// Before migration 004 every deposit was credited to savings. JSON key lookup
+// also works on that older view, where a direct column reference fails.
 export const customerHistoryColumns = `r.setoran_id,r.kode_setoran,r.tanggal_setoran,r.dicatat_pada,
-  r.nasabah_id,r.kode_nasabah,r.nama_nasabah,r.jenis_sampah,r.berat_kg,r.nilai_setoran_rp,r.status,r.metode_penerimaan`;
+  r.nasabah_id,r.kode_nasabah,r.nama_nasabah,r.jenis_sampah,r.berat_kg,r.nilai_setoran_rp,r.status,
+  COALESCE(to_jsonb(r)->>'metode_penerimaan','tabungan') AS metode_penerimaan`;
 
 export async function transactionDetail(client, id, ownerId = null) {
   const row = (await client.query(`SELECT ${ownerId === null ? 'r.*,s.pengajuan_penjemputan_id' : customerHistoryColumns} FROM v_riwayat_setoran r
