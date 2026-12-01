@@ -50,6 +50,7 @@ export function createAppRoutes(store) {
         { path: 'ringkasan', loader: loaders.summary, lazy: lazyPage(() => import('../pages/pengelola/RingkasanPage')), errorElement: <RouteError /> },
         { path: 'riwayat-nasabah', loader: history.loader, lazy: lazyPage(() => import('../pages/pengelola/RiwayatNasabahPage')), errorElement: <RouteError /> },
         { path: 'catatan-setoran', loader: loaders.manager, lazy: lazyPage(() => import('../pages/pengelola/CatatanSetoranPage')), errorElement: <RouteError /> },
+        { path:'verifikasi-penarikan',loader:loaders.manager,lazy:lazyPage(()=>import('../pages/pengelola/VerifikasiPenarikanPage')) },
         { path: 'kelola-info-harga', loader: loaders.manager, lazy: lazyPage(() => import('../pages/pengelola/KelolaHargaPage')) },
         ...['kelola-jadwal', 'kelola-jadwal/tambah', 'kelola-jadwal/:id/edit'].map((path, index) => ({
           path, loader: schedules.loader, action: schedules.action, element: <KelolaJadwalPage form={index > 0} />, errorElement: <RouteError />,

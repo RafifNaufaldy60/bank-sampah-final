@@ -186,6 +186,7 @@ export default function CatatanSetoranPage() {
   }, [typeId, date, priceVersion])
 
   function chooseCustomer(customer) {
+    setPaid(false)
     setSelected(customer)
     setSearch(customer.nama)
     setOpen(false)
@@ -201,6 +202,7 @@ export default function CatatanSetoranPage() {
   }
 
   function clearCustomer() {
+    setPaid(false)
     setSelected(null); setSearch(''); setOpen(true)
   }
 

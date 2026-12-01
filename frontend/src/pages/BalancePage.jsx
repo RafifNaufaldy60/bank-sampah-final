@@ -38,6 +38,7 @@ function CustomerBalance({ data, user }) {
   const navigation = useNavigation()
   const navigate = useNavigate()
   const [selection, setSelection] = useState(null)
+  const [submitted,setSubmitted]=useState(false)
   const [withdraw,setWithdraw]=useState(false),[version,setVersion]=useState(0)
   const {revalidate}=useRevalidator()
   const refresh=useCallback(()=>revalidate(),[revalidate])
@@ -60,7 +61,7 @@ function CustomerBalance({ data, user }) {
           <small><img src={check} alt="" /> Dimuat {new Date(data.loadedAt).toLocaleDateString('id-ID', {
             day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta',
           })}</small> <button className="withdraw-trigger" onClick={()=>setWithdraw(true)}>Tarik saldo →</button>
-          {Number(summary.dicadangkan_rp)>0 && <p>Saldo buku {rupiah(summary.saldo_buku_rp)} · Dicadangkan {rupiah(summary.dicadangkan_rp)}</p>}</div><img src={wallet} alt="" /></article>
+          {summary.saldo_buku_rp!=null && <p>Saldo buku {rupiah(summary.saldo_buku_rp)} · Dicadangkan {rupiah(summary.dicadangkan_rp)}</p>}</div><img src={wallet} alt="" /></article>
         <article className="balance-weight"><span><img src={scale} alt="" /></span>
           <div>Total sampah disetor<h2>{decimalID(summary.total_kg)} <small>kg</small></h2><small>Sepanjang waktu</small></div>
         </article>
@@ -94,7 +95,8 @@ function CustomerBalance({ data, user }) {
         </>}
       </section>
       {summary?.saldo_buku_rp!==undefined && <WithdrawalHistory version={version} onChange={refresh}/>}
-      {withdraw && <WithdrawalDialog user={user} balance={summary.saldo_rp} close={()=>setWithdraw(false)} saved={()=>{setWithdraw(false);setVersion(v=>v+1);refresh()}}/>}
+      {submitted && <p role="status">Permintaan tercatat dan menunggu verifikasi pengelola.</p>}
+      {withdraw && <WithdrawalDialog user={user} balance={summary.saldo_rp} close={()=>setWithdraw(false)} saved={()=>{setSubmitted(true);setWithdraw(false);setVersion(v=>v+1);refresh()}}/>}
       {selection && <DepositReceipt key={selection.row.setoran_id} {...selection} onClose={() => setSelection(null)} />}
     </div>
   </main>
