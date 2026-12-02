@@ -61,7 +61,7 @@ test('PostgreSQL terisolasi: katalog, setoran, reservasi, verifikasi dan penyele
     await assert.rejects(saveCatalogItem(db,item.id,{...catalog,revisi:item.revisi}),{code:'REVISI_BERUBAH'});
     await assert.rejects(saveDeposit(db,{...deposit,metode_penerimaan:'tabungan'},randomUUID(),managers[0]),{code:'HARGA_BERUBAH'});
     assert.equal((await balance()).saldo_rp,'10000');
-    const input={nominal:'8000',metode:'wallet',channel:'DANA',nomor:'08123456789',nama:user.nama,password};
+    const input={nominal:'8000',metode:'wallet',channel:'DANA',nomor:'08123456789',nama:user.nama};
     const key=randomUUID();
     const requests=await Promise.allSettled([key,key,randomUUID()].map(k=>submitManual(db,user,input,k)));
     assert.ok(requests.some(r=>r.status==='rejected' && r.reason.code==='SALDO_KURANG'));

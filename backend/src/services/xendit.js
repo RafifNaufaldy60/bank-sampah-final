@@ -4,22 +4,12 @@ export function payoutConfig(env = process.env) {
   try {
     const db = new URL(env.DATABASE_URL);
     const testHost=['localhost','127.0.0.1'].includes(db.hostname) || (db.hostname===env.PAYOUT_TEST_HOST && db.hostname.endsWith('.neon.tech'));
-    const replayMinutes=Number(env.PAYOUT_CONFIRMED_REPLAY_MINUTES || 0);
-    if (!Number.isInteger(replayMinutes) || replayMinutes<0 || replayMinutes>60 ||
-        [...db.searchParams.keys()].some(key=>!['sslmode','channel_binding'].includes(key)) ||
+    if ([...db.searchParams.keys()].some(key=>!['sslmode','channel_binding'].includes(key)) ||
         env.PAYOUT_ENABLED !== 'true' || env.PAYOUT_PROVIDER !== 'xendit' || env.PAYOUT_MODE !== 'test' ||
         env.NODE_ENV === 'production' || !testHost ||
         db.pathname !== '/bank_sampah_payout_test' || !/^xnd_development_.+/.test(env.XENDIT_SECRET_KEY || '') ||
         !env.XENDIT_WEBHOOK_TOKEN || !env.XENDIT_BUSINESS_ID || !/^[a-f0-9]{64}$/i.test(env.PAYOUT_DATA_KEY || '')) return null;
-    const channels = JSON.parse(env.PAYOUT_CHANNELS);
-    if (!Array.isArray(channels) || !channels.length || new Set(channels.map(c=>c.code)).size!==channels.length ||
-        !channels.every(c=>typeof c.label==='string' && c.label.trim() &&
-        ['SWIFT','WALLET'].includes(c.type) && /^[A-Z0-9_]{3,30}$/.test(c.code) &&
-        Number.isSafeInteger(c.min) && Number.isSafeInteger(c.max) && c.min>0 && c.max>=c.min &&
-        Number.isInteger(c.digitsMin) && Number.isInteger(c.digitsMax) && c.digitsMin>=6 && c.digitsMin<=c.digitsMax && c.digitsMax<=24)) return null;
-    const daily = Number(env.PAYOUT_DAILY_COUNT || 3);
-    if (!Number.isInteger(daily) || daily<1 || daily>100) return null;
-    return {channels,daily,replayMinutes,business:env.XENDIT_BUSINESS_ID,token:env.XENDIT_WEBHOOK_TOKEN,
+    return {business:env.XENDIT_BUSINESS_ID,token:env.XENDIT_WEBHOOK_TOKEN,
       key:Buffer.from(env.PAYOUT_DATA_KEY,'hex'),secret:env.XENDIT_SECRET_KEY};
   } catch { return null; }
 }

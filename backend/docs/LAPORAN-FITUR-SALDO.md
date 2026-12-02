@@ -1,5 +1,7 @@
 # Laporan setoran, katalog harga dan saldo
 
+Alur Xendit dalam laporan ini telah digantikan oleh [penarikan saldo manual](PENARIKAN-MANUAL.md).
+
 ## Kondisi awal dan hasil
 
 Proyek menggunakan React/Vite, Redux Toolkit, React Router, Axios, Express dan satu pool PostgreSQL. Pemeriksaan baca-saja pada Neon menemukan definisi keempat view dasar sesuai snapshot proyek. Saat diperiksa, basis data tersebut belum memiliki tabel penarikan maupun kolom metode setoran. Nilai setoran berasal dari tarif efektif pada tanggal penimbangan. Seluruh setoran sebelumnya diperhitungkan sebagai tabungan.

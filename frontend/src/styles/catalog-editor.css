@@ -35,3 +35,19 @@
 @media(max-width:650px){.catalog-fields,.catalog-metrics {grid-template-columns:1fr}.catalog-photo span {min-height:82px}.withdraw-dialog fieldset {grid-template-columns:1fr}.withdraw-dialog fieldset img {display:inline;vertical-align:middle;margin-right:8px}}
 
 .catalog-dialog button:last-child {background:#546a5d;color:white}
+.withdraw-dialog:has(.withdraw-stage){width:min(668px,94vw);padding:clamp(20px,4vw,30px);border-radius:26px}
+.withdraw-dialog .withdraw-stage{display:grid;gap:0;text-align:center;color:#314e43}
+.withdraw-stage .withdraw-back{justify-self:start;display:flex;align-items:center;gap:8px;padding:0;background:none;border:0;font-weight:600}
+.withdraw-symbol{display:grid;place-items:center;margin:24px auto;background:#e4ecdf;width:60px;height:60px;border-radius:18px}
+.withdraw-receipt .withdraw-symbol{width:68px;height:68px;border-radius:50%}
+.withdraw-eyebrow{text-transform:uppercase;font-size:12px;letter-spacing:.12em;color:#688465}
+.withdraw-stage h2{margin:5px 0;font-size:25px;font-weight:700}
+.withdraw-stage p{margin:6px 0 22px;color:#647268}
+.withdraw-stage dl,.withdraw-reference{border-radius:16px;background:#f3f4ee;padding:8px 20px}
+.withdraw-stage dl{margin:4px 0 24px}
+.withdraw-stage dl div{display:flex;justify-content:space-between;gap:12px;text-align:left;padding:13px 0;font-size:14px}
+.withdraw-stage dl div+div{border-top:1px solid #dfe4da}
+.withdraw-stage dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
+.withdraw-stage .withdraw-reference{padding:13px;overflow-wrap:anywhere}
+.withdraw-dialog .withdraw-primary{background:#44695c;color:white;border:0;border-radius:99px;width:100%;font-weight:600;min-height:44px}
+.withdraw-receipt{padding:0 0 16px}

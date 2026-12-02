@@ -1,5 +1,7 @@
 # Setoran, katalog harga, dan penarikan saldo uji
 
+Bagian Xendit di bawah mendokumentasikan versi historis. Untuk pengajuan baru dan langkah pengujian saat ini, gunakan [panduan penarikan manual](PENARIKAN-MANUAL.md).
+
 ## Menjalankan aplikasi
 
 Gunakan Node sesuai `backend/package.json` dan dua terminal. Untuk mencoba fitur setoran dan katalog, biarkan `PAYOUT_ENABLED=false`. Keduanya menggunakan PostgreSQL secara langsung. Gunakan akun dan setoran sintetis dalam database uji.

@@ -96,7 +96,7 @@ function CustomerBalance({ data, user }) {
       </section>
       {summary?.saldo_buku_rp!==undefined && <WithdrawalHistory version={version} onChange={refresh}/>}
       {submitted && <p role="status">Permintaan tercatat dan menunggu verifikasi pengelola.</p>}
-      {withdraw && <WithdrawalDialog user={user} balance={summary.saldo_rp} close={()=>setWithdraw(false)} saved={()=>{setSubmitted(true);setWithdraw(false);setVersion(v=>v+1);refresh()}}/>}
+      {withdraw && <WithdrawalDialog user={user} balance={summary.saldo_rp} close={()=>setWithdraw(false)} saved={()=>{setSubmitted(true);setVersion(v=>v+1);refresh()}}/>}
       {selection && <DepositReceipt key={selection.row.setoran_id} {...selection} onClose={() => setSelection(null)} />}
     </div>
   </main>

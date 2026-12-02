@@ -26,6 +26,12 @@ export function errorHandler(error, req, res, next) {
     '57014': [503, 'DATABASE_TIMEOUT', 'Database belum dapat menyelesaikan permintaan.'],
   };
   if (mappings[error.code]) [status, code, message] = mappings[error.code];
+  if (['42P01','42703'].includes(error.code) &&
+      /^\/api\/(?:pengelola\/)?penarikan(?:[/?]|$)/.test(req.originalUrl)) {
+    status = 503;
+    code = 'SKEMA_PENARIKAN_BELUM_SIAP';
+    message = 'Struktur database penarikan belum sesuai. Minta pengelola memeriksa database tujuan dan migrasi penarikan manual.';
+  }
   if (error.type === 'entity.parse.failed') [status, code, message] = [400, 'JSON_TIDAK_VALID', 'Body harus berupa JSON yang valid.'];
   if (error.type === 'entity.too.large') [status, code, message] = [413, 'BODY_TERLALU_BESAR', 'Body maksimal 32 KB.'];
   if (status >= 500) console.error('Permintaan gagal:', req.requestId, code);

@@ -1,7 +1,6 @@
 import { randomUUID, createHmac } from 'node:crypto';
 import * as v from '../utils/validation.js';
 import { ensure } from '../utils/errors.js';
-import { verifyPassword } from '../utils/security.js';
 import { seal,unseal } from './xendit.js';
 import { publicColumns } from './payout-service.js';
 
@@ -13,7 +12,7 @@ async function dataKey(client) {
 }
 
 export async function submitManual(db,user,body,header) {
-  v.fields(body,['metode','channel','nomor','nama','nominal','password']);
+  v.fields(body,['metode','channel','nomor','nama','nominal']);
   const key=v.uuid(header), amount=v.id(body.nominal,'Nominal');
   const method=v.choice(body.metode,methods,'Metode');
   const cash=method==='tunai';
@@ -21,14 +20,13 @@ export async function submitManual(db,user,body,header) {
   const number=cash?'':v.text(body.nomor,'Nomor tujuan',{max:24});
   ensure(cash || (method==='wallet'?/^08\d{7,12}$/:/^\d{6,24}$/).test(number),400,'TUJUAN_INVALID','Periksa format nomor tujuan.');
   const name=cash?user.nama:v.text(body.nama,'Nama pemilik',{max:100});
-  const password=v.password(body.password);
   const attempts=(await db.query(`INSERT INTO payout_rate(nasabah_id,mulai,jumlah) VALUES($1,now(),1)
     ON CONFLICT(nasabah_id) DO UPDATE SET jumlah=CASE WHEN payout_rate.mulai<now()-interval '15 minutes' THEN 1 ELSE payout_rate.jumlah+1 END,
     mulai=CASE WHEN payout_rate.mulai<now()-interval '15 minutes' THEN now() ELSE payout_rate.mulai END RETURNING jumlah`,[user.id])).rows[0];
   ensure(attempts.jumlah<=5,429,'BATAS_PERCOBAAN','Tunggu 15 menit sebelum mencoba kembali.');
   return db.transaction(async client=>{
-    const actor=(await client.query("SELECT password_hash FROM akun WHERE id=$1 AND aktif AND peran='nasabah' AND status_akun='active' AND (login_locked_until IS NULL OR login_locked_until<=now()) FOR UPDATE",[user.id])).rows[0];
-    ensure(actor && await verifyPassword(password,actor.password_hash),403,'SANDI_SALAH','Verifikasi sandi gagal.');
+    const actor=(await client.query("SELECT id FROM akun WHERE id=$1 AND aktif AND peran='nasabah' AND status_akun='active' AND (login_locked_until IS NULL OR login_locked_until<=now()) FOR UPDATE",[user.id])).rows[0];
+    ensure(actor,403,'AKSES_DITOLAK','Akun nasabah tidak dapat mengajukan penarikan.');
     const secret=await dataKey(client);
     const fingerprint=createHmac('sha256',secret).update(JSON.stringify([method,amount,channel,name,number])).digest('hex');
     const previous=(await client.query(`SELECT ${publicColumns},payload_hash FROM penarikan_saldo WHERE nasabah_id=$1 AND kunci=$2`,[user.id,key])).rows[0];
