@@ -15,8 +15,8 @@ export const dashboardAsset = asset
 // dark for the green sidebar. Both SVG variants have transparent backgrounds.
 export const managerMenu = [
   { path: 'ringkasan', label: 'Ringkasan', icon: summaryDark, activeIcon: summaryLight },
-  { path: 'verifikasi-penarikan', label: 'Verifikasi Penarikan', icon: asset('deposit-wallet'), activeIcon: asset('deposit-wallet') },
-  { path: 'kelola-info-harga', label: 'Kelola Info Harga', icon: asset('catalog-item'), activeIcon: asset('catalog-item') },
+  { path: 'verifikasi-penarikan', label: 'Verifikasi Penarikan', maskIcon: asset('deposit-wallet') },
+  { path: 'kelola-info-harga', label: 'Kelola Info Harga', maskIcon: asset('catalog-item') },
   { path: 'catatan-setoran', label: 'Catat Setoran', title: 'Catatan Setoran', icon: depositDark, activeIcon: depositLight },
   { path: 'kelola-jadwal', label: 'Kelola Jadwal', icon: scheduleDark, activeIcon: scheduleLight },
   { path: 'riwayat-nasabah', label: 'Riwayat Nasabah', icon: historyDark, activeIcon: historyLight },

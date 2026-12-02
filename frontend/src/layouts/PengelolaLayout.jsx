@@ -12,7 +12,10 @@ export function PengelolaNavigation({ user, onNavigate }) {
   const denied = useSelector(state => state.auth.chairAccessDenied)
   return <nav aria-label="Menu pengelola"><p className="nav-caption">MENU UTAMA</p>
     {menuFor(user).filter(item => !item.chairOnly || !denied).map(item => <NavLink key={item.path} to={`/pengelola/${item.path}`} onClick={onNavigate} className={({ isActive }) => `dashboard-nav-link${isActive ? ' active' : ''}${item.chairOnly ? ' chair-menu' : ''}`}>
-      {({ isActive }) => <><span className="nav-icon"><img src={isActive ? item.activeIcon : item.icon} alt="" /></span><span>{item.label}</span></>}
+      {({ isActive }) => <>{item.maskIcon
+        ? <span aria-hidden="true" className="nav-icon nav-icon-mask" style={{ maskImage: `url("${item.maskIcon}")` }} />
+        : <span className="nav-icon"><img src={isActive ? item.activeIcon : item.icon} alt="" /></span>}
+        <span>{item.label}</span></>}
     </NavLink>)}
   </nav>
 }

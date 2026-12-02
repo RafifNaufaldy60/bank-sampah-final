@@ -18,6 +18,8 @@
 .dashboard-nav-link.chair-menu { font-size: 12px; }
 .nav-icon { display: inline-flex; flex: 0 0 20px; width: 20px; height: 20px; align-items: center; justify-content: center; }
 .nav-icon img { flex: none; }
+.nav-icon-mask { background-color: #FCFCFA; mask-position: center; mask-repeat: no-repeat; mask-size: contain; }
+.dashboard-nav-link.active .nav-icon-mask { background-color: #4F6357; }
 .dashboard-logout { display: flex; align-items: center; gap: 8px; margin-top: auto; border: 0; background: transparent; color: inherit; padding: 12px; text-align: left; font: 500 14px/21px Poppins, sans-serif; border-radius: 10px; }
 .dashboard-logout:hover { background: #ffffff14; }
 .dashboard-main { flex: 1; min-width: 0; }
