@@ -57,11 +57,11 @@ function CustomerBalance({ data, user }) {
       <header className="balance-welcome"><div>Selamat datang kembali,<h1>{user.nama}</h1></div>
         <span>ID Nasabah · {user.kode_akun}</span></header>
       {summary ? <section className="balance-cards" aria-label="Ringkasan sepanjang waktu">
-        <article className="balance-money"><div>Saldo tabungan sampah<h2>{rupiah(summary.saldo_rp)}</h2>
+        <article className="balance-money"><div>Saldo tabungan sampah<h2>{rupiah(summary.saldo_buku_rp ?? summary.saldo_rp)}</h2>
           <small><img src={check} alt="" /> Dimuat {new Date(data.loadedAt).toLocaleDateString('id-ID', {
             day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta',
           })}</small> <button className="withdraw-trigger" onClick={()=>setWithdraw(true)}>Tarik saldo →</button>
-          {summary.saldo_buku_rp!=null && <p>Saldo buku {rupiah(summary.saldo_buku_rp)} · Dicadangkan {rupiah(summary.dicadangkan_rp)}</p>}</div><img src={wallet} alt="" /></article>
+          {summary.saldo_buku_rp!=null && <p>Tersedia untuk ditarik {rupiah(summary.saldo_rp)} · Dicadangkan {rupiah(summary.dicadangkan_rp)}</p>}</div><img src={wallet} alt="" /></article>
         <article className="balance-weight"><span><img src={scale} alt="" /></span>
           <div>Total sampah disetor<h2>{decimalID(summary.total_kg)} <small>kg</small></h2><small>Sepanjang waktu</small></div>
         </article>

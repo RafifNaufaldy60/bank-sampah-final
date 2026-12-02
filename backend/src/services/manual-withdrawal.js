@@ -80,6 +80,8 @@ export function manualManagement(db){
       v.fields(req.body,['catatan','dibayar']);
       const note=v.text(req.body.catatan,'Catatan',{optional:!['tolak','selesai'].includes(action),max:500});
       const result=await db.transaction(async client=>{
+        const migration=await client.query("SELECT 1 FROM schema_migrations WHERE nama='006_debit_on_approval.sql'");
+        ensure(migration.rowCount===1,503,'MIGRASI_DIPERLUKAN','Migrasi saldo penarikan perlu diterapkan sebelum verifikasi.');
         const p=(await client.query("SELECT * FROM penarikan_saldo WHERE sumber='manual' AND ref=$1 FOR UPDATE",[ref])).rows[0];
         ensure(p,404,'TIDAK_DITEMUKAN','Pengajuan tidak ditemukan.');
         const actor=req.user.id;
@@ -90,9 +92,11 @@ export function manualManagement(db){
           if(p.status==='completed')return {status:p.status};
         }
         ensure(p.status===from && (action!=='proses'||p.metode!=='tunai') && (action!=='siap-diambil'||p.metode==='tunai'),409,'STATUS_INVALID','Status telah berubah atau tindakan tidak sesuai metode.');
-        const bal=(await client.query('SELECT saldo_rp,dicadangkan_rp FROM v_saldo_nasabah WHERE nasabah_id=$1',[p.nasabah_id])).rows[0];
-        ensure(BigInt(bal.saldo_rp)>=0n && BigInt(bal.dicadangkan_rp)>=BigInt(p.nominal),409,'CADANGAN_INVALID','Periksa saldo yang dicadangkan.');
-        if(next==='completed')await client.query("INSERT INTO mutasi_penarikan(ref,jenis) VALUES($1,'debit')",[ref]);
+        if(p.status==='pending'){
+          const bal=(await client.query('SELECT saldo_rp,dicadangkan_rp FROM v_saldo_nasabah WHERE nasabah_id=$1',[p.nasabah_id])).rows[0];
+          ensure(BigInt(bal.saldo_rp)>=0n && BigInt(bal.dicadangkan_rp)>=BigInt(p.nominal),409,'CADANGAN_INVALID','Periksa saldo yang dicadangkan.');
+          if(next==='approved')await client.query("INSERT INTO mutasi_penarikan(ref,jenis) VALUES($1,'debit')",[ref]);
+        }
         await client.query(`UPDATE penarikan_saldo SET status=$2,diperbarui=now(),petugas=CASE WHEN $2 IN ('processing','ready_for_pickup') THEN $3 ELSE petugas END,
           alasan=CASE WHEN $2='rejected' THEN $4 ELSE alasan END WHERE ref=$1`,[ref,next,actor,note]);
         await client.query('INSERT INTO penarikan_audit(ref,status,aktor,catatan) VALUES($1,$2,$3,$4)',[ref,next,actor,note]);

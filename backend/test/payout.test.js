@@ -69,7 +69,10 @@ test('PostgreSQL terisolasi: katalog, setoran, reservasi, verifikasi dan penyele
     assert.equal((await balance()).saldo_rp,'2000');
     const manage=manualManagement(db);
     const action=(action,user=managers[0],target=ref)=>manage.action({params:{ref:target,action},user,body:{catatan:'Uji manual',dibayar:true}},{json(){}});
+    assert.equal((await balance()).saldo_buku_rp,'10000');
     await action('setujui');
+    assert.equal((await balance()).saldo_buku_rp,'2000');
+    assert.equal((await balance()).dicadangkan_rp,'0');
     await action('proses');
     await assert.rejects(action('selesai',managers[1]),{status:409});
     await Promise.all([action('selesai'),action('selesai')]);

@@ -57,7 +57,7 @@ export function WithdrawalDialog({user,balance,close,saved}) {
       <div className="withdraw-symbol"><img src={dashboardAsset(type==='wallet'?'withdraw-review':type==='bank'?'withdraw-bank':'withdraw-cash')} alt=""/></div>
       <strong className="withdraw-eyebrow">Konfirmasi penarikan</strong><h2 id="withdraw-title">{rupiah(amount)}</h2>
       <p>Periksa kembali detail sebelum mengirim permintaan.</p>
-      <dl>{[['Metode',{wallet:'E-wallet',bank:'Transfer bank',tunai:'Tunai'}[type]],['Tujuan',type==='tunai'?'Loket bank sampah':code+' - '+number],['Biaya admin',rupiah(0)],['Sisa saldo',rupiah(BigInt(balance)-BigInt(amount))]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <dl>{[['Metode',{wallet:'E-wallet',bank:'Transfer bank',tunai:'Tunai'}[type]],['Tujuan',type==='tunai'?'Loket bank sampah':code+' - '+number],['Biaya admin',rupiah(0)],['Tersedia setelah pengajuan',rupiah(BigInt(balance)-BigInt(amount))]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       {error && <p role="alert">{error}</p>}
       <button className="withdraw-primary" disabled={busy}>{busy?'Mengirim permintaan...':'Konfirmasi penarikan'}</button>
     </form> : <form onSubmit={submit}><h2 id="withdraw-title">Ajukan penarikan saldo</h2><p className="withdraw-available">Saldo tersedia <strong>{rupiah(balance)}</strong></p>
